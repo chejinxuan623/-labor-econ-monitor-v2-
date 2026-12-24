@@ -1,0 +1,36 @@
+name: weekly-fetch
+
+on:
+  schedule:
+    - cron: "0 22 * * 0"   # 每周一 06:00 北京时间
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run upstream tests
+        working-directory: upstream
+        run: python -m unittest discover -s tests -v
+      - name: Fetch new candidates
+        working-directory: upstream
+        run: python scripts/fetch.py
+      - name: Merge versions
+        working-directory: upstream
+        run: python scripts/merge_versions.py
+      - name: Rebuild site data
+        run: python scripts/build_data.py
+      - name: Commit
+        run: |
+          git config user.name "labor-monitor-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add upstream/data/candidates_raw.csv upstream/data/candidates.csv upstream/data/versions.csv dist/data.json upstream/logs/ || true
+          git commit -m "weekly: candidates $(date -u +%F)" || echo "nothing to commit"
+          git push || echo "push skipped"

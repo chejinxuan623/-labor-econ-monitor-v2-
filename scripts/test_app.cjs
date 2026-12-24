@@ -1,0 +1,26 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const data=JSON.parse(fs.readFileSync('dist/data.json','utf8'));
+const noop=()=>{};
+const el={innerHTML:'',textContent:'',classList:{remove:noop,toggle:noop},style:{}};
+const context={console, document:{querySelector:()=>el,querySelectorAll:()=>[],addEventListener:noop},window:{addEventListener:noop},location:{hash:''},localStorage:{getItem:()=>null,setItem:noop},fetch:()=>new Promise(()=>{}),setTimeout,clearTimeout,URL,Blob};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('dist/app.js','utf8'),context);
+context.payload=data;
+vm.runInContext('D=payload;P=D.papers;T=D.topics;',context);
+function check(expr){assert(vm.runInContext(expr,context),expr)}
+check('P.length===256 && latest().length===68 && relevant().length===11');
+check('new Set(P.map(p=>p.id)).size===P.length');
+check('P.filter(p=>p.grade==="A").length===3');
+check('overview().includes("256") && overview().includes("通过相关性初筛")');
+check('topicsPage().includes("20 个")');
+check('weekly().includes("通过相关性初筛")');
+check('selectedWeek="2026-W46"; weekly().includes("Why Do Union Jobs Pay More?")');
+check('selectedWeek="2026-W47"; weekly().includes("Daddy")');
+check('section="papers";resetFilters();filters.q="Union Jobs";filtered().length===1');
+check('resetFilters();filters.scope="current";filters.relevance="relevant";filtered().length===11');
+check('resetFilters();filters.grade="A";filtered().length===3');
+check('resetFilters();filters.topic="T6.3";filtered().length>0');
+check('resetFilters(); library().includes("导出筛选结果")');
+check('resetFilters();section="saved";saved.add(P[0].id);filtered().length===1');
+check('about().includes("尚未接入")');
+console.log('15 functional rendering, search, filter, weekly and data assertions passed.');
