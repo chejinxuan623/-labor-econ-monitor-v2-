@@ -25,3 +25,8 @@ python scripts/build_data.py
 ```
 
 The original fetcher reads Crossref by ISSN and NBER RSS; network access is necessary. This can produce new candidates without modifying the upstream GitHub repository. Before an updated deployment, update the snapshot and source labels in the builder and UI if necessary. Keep old snapshots to retain historical candidates. Review and publish the refreshed dist directory via the independent deployment workflow. AI and full-text processing are not configured. No external account is needed for browser-local bookmarks.
+
+## 修复记录（2026-12-24）
+
+- 修复 app.js 顶层函数名 top 与 window.top 冲突导致页面卡在加载中的问题（更名为 topPick）。
+- 构建脚本改为动态取当天日期，并为预排期（online-first）论文加 onlineFirst 标记与界面标签。
